@@ -180,4 +180,25 @@
     <string name="download_location_not_set_description">To download media, please select a folder where the files should be stored.</string>
     <string name="download_location_inaccessible">Download location inaccessible</string>
     <string name="download_location_inaccessible_description">The selected download location is no longer accessible. Please select a different folder to resume downloads.</string>
+    <string name="local_network_title">Local network</string>
+    <string name="local_network_summary">Use a different server URL on a specific Wi-Fi network</string>
+    <string name="local_network_ssid">Wi-Fi network name</string>
+    <string name="local_network_detect_wifi">Detect current Wi-Fi</string>
+    <string name="local_network_url">Local server URL</string>
+    <string name="local_network_test">Test connection</string>
+    <string name="local_network_save">Save</string>
+    <string name="local_network_clear">Clear</string>
+    <string name="local_network_wifi_unavailable">Wi-Fi name unavailable. Check precise location permission and turn on location, or enter the name manually.</string>
+    <string name="local_network_ssid_required">Enter the Wi-Fi network name.</string>
+    <string name="local_network_invalid_url">Enter an HTTP or HTTPS server URL without credentials, a query, or a fragment.</string>
+    <string name="local_network_same_url">Enter a URL different from the primary server URL.</string>
+    <string name="local_network_test_success">Both URLs point to the same Jellyfin server.</string>
+    <string name="local_network_local_unavailable">Could not reach the local Jellyfin server.</string>
+    <string name="local_network_primary_unavailable">Could not verify the primary Jellyfin server.</string>
+    <string name="local_network_mismatch">These URLs point to different Jellyfin servers.</string>
+    <string name="local_network_cleartext">This local URL uses HTTP. Sign-in credentials and playback traffic will be unencrypted on this Wi-Fi network.</string>
+    <string name="local_network_retry_endpoint">Retry %1$s</string>
+    <string name="local_network_sign_in_required">Sign in at the selected server URL to continue downloading.</string>
+    <string name="local_network_playback_restart">Server URL changed. Start playback again to continue.</string>
+    <string name="local_network_applies_on_resume">The saved rule takes effect when you next open or return to the app.</string>
 </resources>

@@ -72,6 +72,7 @@ val applicationModule = module {
     single { AssHandler(AssRenderType.OVERLAY_OPEN_GL) }
 
     // Controllers
+    single { WifiEndpointSelector(androidApplication()) }
     single { ApiClientController(get(), get(), get(), get(), get()) }
 
     // Event handlers and channels
@@ -113,7 +114,7 @@ val applicationModule = module {
         cache
     }
 
-    single<DataSource.Factory> {
+    factory<DataSource.Factory> {
         val context: Context = get()
         val apiClient: ApiClient = get()
 
@@ -123,29 +124,25 @@ val applicationModule = module {
 
         val dataSourceFactory = DefaultDataSource.Factory(context, baseDataSourceFactory)
 
-        // Add authorization header. This is needed as we don't pass the
-        // access token in the URL for Android Auto.
+        val endpoint = apiClient.baseUrl?.toUri()
+        val authorization = AuthorizationHeaderBuilder.buildHeader(
+            clientName = apiClient.clientInfo.name,
+            clientVersion = apiClient.clientInfo.version,
+            deviceId = apiClient.deviceInfo.id,
+            deviceName = apiClient.deviceInfo.name,
+            accessToken = apiClient.accessToken,
+        )
         ResolvingDataSource.Factory(dataSourceFactory) { dataSpec: DataSpec ->
-            // Only send authorization header if URI matches the jellyfin server
-            val baseUrlAuthority = apiClient.baseUrl?.toUri()?.authority
-
-            if (dataSpec.uri.authority == baseUrlAuthority) {
-                val authorizationHeaderString = AuthorizationHeaderBuilder.buildHeader(
-                    clientName = apiClient.clientInfo.name,
-                    clientVersion = apiClient.clientInfo.version,
-                    deviceId = apiClient.deviceInfo.id,
-                    deviceName = apiClient.deviceInfo.name,
-                    accessToken = apiClient.accessToken,
-                )
-
-                dataSpec.withRequestHeaders(hashMapOf("Authorization" to authorizationHeaderString))
+            val uri = dataSpec.uri
+            if (endpoint != null && uri.scheme == endpoint.scheme && uri.authority == endpoint.authority) {
+                dataSpec.withRequestHeaders(dataSpec.httpRequestHeaders + ("Authorization" to authorization))
             } else {
                 dataSpec
             }
         }
     }
 
-    single<CacheDataSource.Factory> {
+    factory<CacheDataSource.Factory> {
         // Create a read-only cache data source factory using the download cache.
         CacheDataSource.Factory()
             .setCache(get())

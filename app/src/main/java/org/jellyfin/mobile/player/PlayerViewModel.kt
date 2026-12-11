@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.mobile.BuildConfig
 import org.jellyfin.mobile.R
+import org.jellyfin.mobile.app.ApiClientController
 import org.jellyfin.mobile.app.AppPreferences
 import org.jellyfin.mobile.app.PLAYER_EVENT_CHANNEL
 import org.jellyfin.mobile.player.interaction.PlayerEvent
@@ -105,6 +106,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
     private val userApi: UserApi = apiClient.userApi
 
     private val appPreferences: AppPreferences by inject()
+    private val apiClientController: ApiClientController by inject()
     private val lifecycleObserver = PlayerLifecycleObserver(this)
     private val audioManager: AudioManager by lazy { getApplication<Application>().getSystemService()!! }
     val notificationHelper: PlayerNotificationHelper by lazy { PlayerNotificationHelper(this) }
@@ -170,6 +172,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application),
 
     init {
         ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycleObserver)
+        viewModelScope.launch {
+            var previous = apiClientController.endpoint.value
+            apiClientController.endpoint.collect { current ->
+                if (previous != null && current != previous &&
+                    playerOrNull != null && mediaSourceOrNull is RemoteJellyfinMediaSource
+                ) {
+                    cancelFallbackRetry()
+                    _error.value = getApplication<Application>().getString(R.string.local_network_playback_restart)
+                    releasePlayer()
+                }
+                previous = current
+            }
+        }
 
         // Load display preferences
         viewModelScope.launch {

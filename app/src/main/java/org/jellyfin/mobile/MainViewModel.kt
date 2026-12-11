@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.jellyfin.mobile.app.ApiClientController
+import org.jellyfin.mobile.app.ServerEndpoint
 import org.jellyfin.mobile.data.entity.ServerEntity
 import org.jellyfin.mobile.data.entity.UserEntity
 import java.util.UUID
@@ -21,27 +22,34 @@ class MainViewModel(
     private val _userState: MutableStateFlow<UserState> = MutableStateFlow(UserState.Pending)
     val userState: StateFlow<UserState> get() = _userState
 
-    init {
+    val endpoint = apiClientController.endpoint
+
+    private var selectingServer = false
+
+    fun resume() {
         viewModelScope.launch {
-            refreshServer()
+            val server = apiClientController.resume()
+            if (!selectingServer) publishServer(server)
             refreshUser()
         }
     }
 
     suspend fun switchServer(hostname: String) {
-        apiClientController.setupServer(hostname)
-        refreshServer()
+        selectingServer = false
+        publishServer(apiClientController.setupServer(hostname))
         refreshUser()
     }
 
-    suspend fun setupUser(serverId: Long, userId: UUID, accessToken: String) {
-        apiClientController.setupUser(serverId, userId, accessToken)
+    suspend fun setupUser(route: ServerEndpoint, userId: UUID, accessToken: String): Boolean {
+        if (selectingServer || !apiClientController.setupUser(route, userId, accessToken)) return false
         refreshUser()
+        return true
     }
 
-    private suspend fun refreshServer() {
-        val serverEntity = apiClientController.loadSavedServer()
-        _serverState.value = serverEntity?.let { entity -> ServerState.Available(entity) } ?: ServerState.Unset
+    private fun publishServer(server: ServerEntity?) {
+        val current = _serverState.value
+        if (current is ServerState.Available && current.server.id == server?.id) return
+        _serverState.value = server?.let { ServerState.Available(it) } ?: ServerState.Unset
     }
 
     private suspend fun refreshUser() {
@@ -53,6 +61,7 @@ class MainViewModel(
      * Temporarily unset the selected server to be able to connect to a different one
      */
     fun resetServer() {
+        selectingServer = true
         _serverState.value = ServerState.Unset
         _userState.value = UserState.Unset
     }

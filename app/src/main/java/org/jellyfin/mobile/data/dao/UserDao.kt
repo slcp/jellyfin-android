@@ -55,4 +55,10 @@ interface UserDao {
 
     @Query("UPDATE $TABLE_NAME SET $ACCESS_TOKEN = NULL WHERE $ID = :id")
     fun logout(id: Long)
+
+    @Query("UPDATE user SET local_access_token = :token, local_token_url = :url WHERE id = :id")
+    fun setLocalToken(id: Long, url: String, token: String)
+
+    @Query("UPDATE user SET local_access_token = NULL, local_token_url = NULL WHERE server_id = :serverId")
+    fun clearLocalTokens(serverId: Long)
 }

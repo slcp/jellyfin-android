@@ -151,6 +151,11 @@ class MainActivity : AppCompatActivity() {
         orientationListener.enable()
     }
 
+    override fun onResume() {
+        super.onResume()
+        mainViewModel.resume()
+    }
+
     private fun handleServerState(state: ServerState) {
         with(supportFragmentManager) {
             val currentFragment = findFragmentById(R.id.fragment_container)
@@ -164,7 +169,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 is ServerState.Available -> {
-                    if (currentFragment !is WebViewFragment || currentFragment.server != state.server) {
+                    if (fragments.filterIsInstance<WebViewFragment>().none { it.server.id == state.server.id }) {
                         replaceFragment<WebViewFragment>(
                             Bundle().apply {
                                 putParcelable(Constants.FRAGMENT_WEB_VIEW_EXTRA_SERVER, state.server)
