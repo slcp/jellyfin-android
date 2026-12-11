@@ -30,6 +30,7 @@ fun ConnectScreen(
     mainViewModel: MainViewModel,
     showExternalConnectionError: Boolean,
     activityEventHandler: ActivityEventHandler = koinInject(),
+    onEditLocalNetwork: (() -> Unit)? = null,
 ) {
     Surface(color = MaterialTheme.colors.background) {
         Column(
@@ -45,6 +46,9 @@ fun ConnectScreen(
                     mainViewModel.switchServer(hostname)
                 },
             )
+            if (onEditLocalNetwork != null) {
+                StyledTextButton(text = stringResource(R.string.local_network_title), onClick = onEditLocalNetwork)
+            }
             StyledTextButton(
                 onClick = { activityEventHandler.emit(ActivityEvent.OpenDownloads) },
                 text = stringResource(R.string.view_downloads),

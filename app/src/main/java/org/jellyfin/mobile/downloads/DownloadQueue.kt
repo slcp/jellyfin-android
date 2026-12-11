@@ -5,7 +5,10 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import org.jellyfin.mobile.R
 import org.jellyfin.mobile.app.ApiClientController
 import org.jellyfin.mobile.app.StorageManager
 import org.jellyfin.mobile.data.dao.DownloadDao
@@ -53,9 +56,10 @@ class DownloadQueue(
     }
 
     private suspend fun process(downloadWithFiles: DownloadFiles) {
-        // Mark as downloading
-        downloadDao.update(downloadWithFiles.download.copy(status = DownloadStatus.DOWNLOADING))
-        val api = apiClientController.getApiClient(downloadWithFiles.download.serverId, downloadWithFiles.download.userId)
+        val downloadEntity = downloadWithFiles.download
+        val api = apiClientController.getApiClient(downloadEntity.serverId, downloadEntity.userId)
+            ?: throw IOException(context.getString(R.string.local_network_sign_in_required))
+        downloadDao.update(downloadEntity.copy(status = DownloadStatus.DOWNLOADING))
 
         try {
             val queuedFiles = prepareFiles(api, downloadWithFiles)
@@ -65,8 +69,20 @@ class DownloadQueue(
                 downloadWithFiles.download.getDisplayName(context).orEmpty(),
             )
 
-            for (queuedFile in queuedFiles) {
-                download(api, queuedFile, notificationProgressCallback)
+            coroutineScope {
+                val routeObserver = launch {
+                    apiClientController.routeChanges.collect {
+                        val current = apiClientController.getApiClient(downloadEntity.serverId, downloadEntity.userId)
+                        if (current?.baseUrl != api.baseUrl) throw IOException("Server URL changed during download")
+                    }
+                }
+                try {
+                    for (queuedFile in queuedFiles) {
+                        download(api, queuedFile, notificationProgressCallback)
+                    }
+                } finally {
+                    routeObserver.cancel()
+                }
             }
 
             notificationProgressCallback.onEnd()

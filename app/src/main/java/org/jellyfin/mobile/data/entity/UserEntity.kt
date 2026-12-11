@@ -31,6 +31,10 @@ data class UserEntity(
     val accessToken: String?,
     @ColumnInfo(name = LAST_LOGIN_TIMESTAMP)
     val lastLoginTimestamp: Long,
+    @ColumnInfo(name = "local_access_token")
+    val localAccessToken: String? = null,
+    @ColumnInfo(name = "local_token_url")
+    val localTokenUrl: String? = null,
 ) {
     constructor(serverId: Long, userId: UUID, accessToken: String?) :
         this(0, serverId, userId, accessToken, System.currentTimeMillis())

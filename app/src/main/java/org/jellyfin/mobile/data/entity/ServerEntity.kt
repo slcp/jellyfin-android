@@ -19,6 +19,10 @@ data class ServerEntity(
     val hostname: String,
     @ColumnInfo(name = LAST_USED_TIMESTAMP)
     val lastUsedTimestamp: Long,
+    @ColumnInfo(name = "local_network_ssid")
+    val localNetworkSsid: String? = null,
+    @ColumnInfo(name = "local_network_url")
+    val localNetworkUrl: String? = null,
 ) : Parcelable {
     constructor(hostname: String) : this(0, hostname, System.currentTimeMillis())
 

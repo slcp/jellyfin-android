@@ -11,6 +11,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jellyfin.mobile.MainActivity
 import org.jellyfin.mobile.R
 import org.jellyfin.mobile.bridge.JavascriptCallback
@@ -22,6 +23,8 @@ import org.jellyfin.mobile.utils.Constants
 import org.jellyfin.mobile.utils.extensions.addFragment
 import org.jellyfin.mobile.utils.requestDownload
 import org.jellyfin.mobile.webapp.WebappFunctionChannel
+import org.json.JSONException
+import org.json.JSONObject
 import timber.log.Timber
 
 class ActivityEventHandler(
@@ -85,6 +88,11 @@ class ActivityEventHandler(
             }
             is ActivityEvent.CastMessage -> {
                 val action = event.action
+                if (!isCastEndpointCurrent(event)) {
+                    val error = JSONObject.quote(getString(R.string.local_network_playback_restart))
+                    webappFunctionChannel.call("""window.NativeShell.castCallback("$action", false, $error, null);""")
+                    return
+                }
                 chromecast.execute(
                     action,
                     event.args,
@@ -116,6 +124,21 @@ class ActivityEventHandler(
                 }
             }
         }
+    }
+
+    private fun MainActivity.isCastEndpointCurrent(event: ActivityEvent.CastMessage): Boolean {
+        val endpoint = mainViewModel.endpoint.value ?: return true
+        if (endpoint.alternateUrl == null || event.action != "sendMessage" ||
+            event.args.optString(0) != "urn:x-cast:com.connectsdk"
+        ) return true
+
+        val address = try {
+            JSONObject(event.args.optString(1)).optString("serverAddress")
+        } catch (_: JSONException) {
+            return false
+        }
+        return address.toHttpUrlOrNull()?.toString()?.trimEnd('/') ==
+            endpoint.url.toHttpUrlOrNull()?.toString()?.trimEnd('/')
     }
 
     fun emit(event: ActivityEvent) {

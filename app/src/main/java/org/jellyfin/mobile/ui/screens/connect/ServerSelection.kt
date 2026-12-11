@@ -115,10 +115,12 @@ fun ServerSelection(
         externalError = false
         checkUrlState = CheckUrlState.Pending
         coroutineScope.launch {
-            val state = connectionHelper.checkServerUrl(hostname)
+            val savedHostname = hostname
+            val savedEndpoint = apiClientController.getSavedServerEndpoint(savedHostname)
+            val state = connectionHelper.checkServerUrl(savedEndpoint ?: savedHostname)
             checkUrlState = state
             if (state is CheckUrlState.Success) {
-                onConnected(state.address)
+                onConnected(if (savedEndpoint == null) state.address else savedHostname)
             }
         }
     }

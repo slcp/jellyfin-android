@@ -93,6 +93,13 @@ class SettingsFragment : Fragment(), BackPressInterceptor {
     @Suppress("LongMethod")
     private fun buildSettingsScreen() = screen(requireContext()) {
         collapseIcon = true
+        pref("local_network") {
+            titleRes = R.string.local_network_title
+            summaryRes = R.string.local_network_summary
+            defaultOnClick {
+                LocalNetworkDialog().show(parentFragmentManager, "local_network")
+            }
+        }
         categoryHeader(PREF_CATEGORY_MUSIC_PLAYER) {
             titleRes = R.string.pref_category_music_player
         }
